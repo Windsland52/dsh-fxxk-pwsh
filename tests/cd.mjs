@@ -15,7 +15,7 @@
  * Run: node tests/cd.mjs
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -45,11 +45,28 @@ function assert(condition, message) {
 
 /** One path comparison form: native separators, no trailing slash, case-folded. */
 function samePath(left, right) {
-  return normalize(left) === normalize(right)
+  if (normalize(left) === normalize(right)) return true
+  // Last resort for Windows path-spelling differences: compare directory identity.
+  try {
+    const a = statSync(left, { bigint: true })
+    const b = statSync(right, { bigint: true })
+    return a.dev === b.dev && a.ino === b.ino
+  } catch {
+    return false
+  }
 }
 
 function normalize(value) {
-  return resolve(value).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  // Canonicalize first: Node's JS realpath and a child's `cd` output can disagree
+  // on the Windows 8.3 spelling (`RUNNER~1` vs the long user name) for the same
+  // directory. `realpathSync.native` returns the long form both sides agree on.
+  let full = value
+  try {
+    full = realpathSync.native(value)
+  } catch {
+    // The path may not exist yet; fall back to the spelling we were given.
+  }
+  return resolve(full).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 }
 
 if (!existsSync(engine)) {

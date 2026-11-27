@@ -67,7 +67,7 @@
 - 上面 14 个必需文件：31,884,331 B（prepack 打印 30.4 MB）。
 - `engine/` 与 `bin/` 在磁盘上的全部内容：36,965,621 B ≈ 35.3 MiB。差额 5,081,290 B 由两部分构成：gawk 的 5 个 DLL（4,972,628 B）与 `bin/LICENSES/` 里另外 14 份文本（108,662 B，包含本包不发布组件的文本）。
 
-tarball 实测 16.0 MB，解包后 37.1 MB，共 51 个文件（`npm pack --dry-run`，npm 12.0.1）。
+tarball 与安装后体积随包内容和 npm 版本变化，不在此写死：用 `npm pack --dry-run` 查看 `package size` 与 `unpacked size`。
 
 ## 许可证义务
 

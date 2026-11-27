@@ -1,0 +1,50 @@
+name: Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.19.0 is the floor declared in engines: running it here stops an API that needs a
+        # newer runtime from reaching a user's install. 24 keeps coverage on the current major.
+        node: ['22.19.0', '24']
+
+    name: Node.js ${{ matrix.node }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Check JavaScript syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-ChildItem -Path lib,scripts,tests -Include '*.js','*.mjs' -Recurse -File | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      # Runs shim and engine checks without compiling rubash; cd.mjs skips cleanly when
+      # engine/rubash.exe is absent, while release.yml builds the engine and exercises it too.
+      - name: Run tests
+        run: npm test

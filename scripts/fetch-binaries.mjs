@@ -146,10 +146,17 @@ function buildRubash(work) {
   const src = join(work, 'rubash')
   console.log('  building rubash from source (about five minutes) …')
   execFileSync('git', ['init', '--quiet', src], { stdio: 'inherit' })
+  // Keep the scratch checkout byte-exact LF: a Windows host with core.autocrlf=true
+  // would otherwise smudge the rubash tree, and `git apply` of the LF patch fails.
+  execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: src, stdio: 'inherit' })
   execFileSync('git', ['remote', 'add', 'origin', RUBASH_REPO], { cwd: src, stdio: 'inherit' })
   execFileSync('git', ['fetch', '--depth', '1', '--quiet', 'origin', RUBASH_COMMIT], { cwd: src, stdio: 'inherit' })
   execFileSync('git', ['checkout', '--quiet', RUBASH_COMMIT], { cwd: src, stdio: 'inherit' })
-  execFileSync('git', ['apply', RUBASH_PATCH], { cwd: src, stdio: 'inherit' })
+  // Normalize the patch to LF here too: the file may itself arrive CRLF on a
+  // Windows checkout (see .gitattributes), and `git apply` compares bytes.
+  const patch = join(work, 'cd-virtual-roots.patch')
+  writeFileSync(patch, readFileSync(RUBASH_PATCH, 'utf8').replace(/\r\n?/g, '\n'))
+  execFileSync('git', ['apply', '--whitespace=nowarn', patch], { cwd: src, stdio: 'inherit' })
   execFileSync('cargo', ['build', '--release', '--target', 'x86_64-pc-windows-msvc'], {
     cwd: src,
     stdio: 'inherit',

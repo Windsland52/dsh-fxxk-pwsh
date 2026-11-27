@@ -1,0 +1,4 @@
+# Keep patch files byte-exact LF in the working tree. scripts/fetch-binaries.mjs
+# applies scripts/patches/*.patch to the rubash checkout with `git apply`, and a
+# CRLF smudge from Windows core.autocrlf=true makes the patch fail to apply.
+*.patch text eol=lf

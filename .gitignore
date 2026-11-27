@@ -1,0 +1,15 @@
+node_modules/
+*.tgz
+
+# Vendored binaries: fetched by scripts/fetch-binaries.mjs, shipped in the npm
+# tarball, never committed. Third-party builds belong to a release, not to a
+# commit.
+/engine/
+/bin/
+
+# cargo home used by scripts/fetch-binaries.mjs
+/.cargo/
+
+# Scratch directory scripts/fetch-binaries.mjs unpacks into; a hard kill leaves
+# a rubash source tree here, so it must never be committed.
+/.fetch-*/

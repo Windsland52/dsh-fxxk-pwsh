@@ -1,0 +1,47 @@
+{
+  "package": "dsh-fxxk-pwsh",
+  "artifacts": {
+    "engine/rubash.exe": {
+      "sha256": "d94417978acbfff3d72b2a6ede1399ebc054e3e29412cb5a9ec23ea85e7e2551",
+      "bytes": 16082944
+    },
+    "bin/winuxcmd.exe": {
+      "sha256": "b65519d084986c61032bd8b55f249ba2484791013dde89a6734fa38b2b774987",
+      "bytes": 7892480
+    },
+    "bin/rg.exe": {
+      "sha256": "14231169855ec5205cf5a1b6f1db358ff4aed4247c86b69ce8aae647c77f6680",
+      "bytes": 4218880
+    },
+    "bin/jq.exe": {
+      "sha256": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+      "bytes": 985088
+    },
+    "bin/gawk/awk.exe": {
+      "sha256": "94bc65774abd383a97fa52ca32258bca076ec639aac0185b71e7ea05adbf9eb7",
+      "bytes": 1327118
+    },
+    "bin/gawk/gawk.exe": {
+      "sha256": "94bc65774abd383a97fa52ca32258bca076ec639aac0185b71e7ea05adbf9eb7",
+      "bytes": 1327118
+    }
+  },
+  "sources": {
+    "engine": {
+      "repo": "https://github.com/unixwin/rubash.git",
+      "commit": "ec14a903124cea9745c91c79d67e3e05c6670001",
+      "patch": "scripts/patches/cd-virtual-roots.patch",
+      "patchSha256": "232896f708c7141de68c502428dd3f66697c62b2b92e34836f6b5f1376cd6536",
+      "licence": "https://raw.githubusercontent.com/unixwin/rubash/ec14a903124cea9745c91c79d67e3e05c6670001/LICENSE"
+    },
+    "commands": {
+      "url": "https://github.com/unixwin/niubash/releases/download/v1.5.2/niubash-v1.5.2-win-x64.tar.gz",
+      "sha256": "7af1f6d1ee07a8403c237be78b35c26de8cc4a1d8d0bb3412679df9b62f2a3a4"
+    },
+    "jq": {
+      "url": "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-windows-amd64.exe",
+      "sha256": "7451fbbf37feffb9bf262bd97c54f0da558c63f0748e64152dd87b0a07b6d6ab",
+      "licence": "https://raw.githubusercontent.com/jqlang/jq/jq-1.7.1/COPYING"
+    }
+  }
+}

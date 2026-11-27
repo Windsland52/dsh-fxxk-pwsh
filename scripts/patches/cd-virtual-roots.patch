@@ -1,0 +1,29 @@
+diff --git a/src/builtins/cd.rs b/src/builtins/cd.rs
+--- a/src/builtins/cd.rs
++++ b/src/builtins/cd.rs
+@@ -287,7 +287,25 @@ where
+         } else {
+             set_shell_env(env_vars, "PWD", shell_pwd_display_path(&logical_dir));
+         }
++        // This bridge rewrites the logical state and returns, so the session
++        // cwd stays in the directory the shell came from. For a name with a
++        // REAL directory behind it — `/tmp` resolves to the per-user temp root
++        // and `/bin` to the toolset dir when one is on PATH — GNU cd would
++        // have moved; not moving leaves every relative operand and every child
++        // process in the previous directory while `pwd` reports the new one
++        // (`cd /tmp && ls` listed the old tree,
++        // `cd /tmp && node -e 'console.log(process.cwd())'` printed the old
++        // directory). `/usr` and `/etc` have nothing behind them and cannot
++        // move; `/` keeps the logical-only bridge, since the current drive's
++        // root is a different question. The bookkeeping below is unchanged:
++        // PWD, OLDPWD, DIRSTACK, `logical_cwd` and `__RUBASH_PHYSICAL_PWD` keep
++        // the logical display value.
++        if logical_dir != "/" && target.path.is_dir() {
++            if let Ok(path) = crate::executor::path::probe_directory_for_chdir(&target.path) {
++                *cwd = path;
++            }
++        }
+         refresh_dirstack_top(env_vars, cwd, &shell_pwd_display_path(&logical_dir));
+         *logical_cwd = Some(shell_pwd_display_path(&logical_dir));
+         env_vars.insert("__RUBASH_PHYSICAL_PWD".to_string(), logical_dir.to_string());
+         match target.print {

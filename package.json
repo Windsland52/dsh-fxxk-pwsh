@@ -1,0 +1,57 @@
+{
+  "name": "dsh-fxxk-pwsh",
+  "version": "0.1.0",
+  "description": "Bash semantics on Windows instead of PowerShell, for every agent preset: mounts the Host's local shell executor with a vendored rubash engine and winuxcmd command set.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "engine",
+    "bin",
+    "tests",
+    "docs",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "PROVENANCE.json"
+  ],
+  "os": [
+    "win32"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "bash",
+    "windows",
+    "shell"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-bash-local": ">=0.2.2-rc.1 <0.3.0-0",
+    "@deepseek-ai/dsh-subprocess": ">=0.2.2-rc.1 <0.3.0-0"
+  },
+  "scripts": {
+    "test": "node tests/ensure-shim.mjs && node tests/engine.mjs && node tests/cd.mjs",
+    "fetch": "node scripts/fetch-binaries.mjs",
+    "prepack": "node scripts/prepack.mjs",
+    "prepublishOnly": "npm test && npm run prepack"
+  }
+}

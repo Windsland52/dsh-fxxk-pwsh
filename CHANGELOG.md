@@ -9,6 +9,23 @@
 
 ## [未发布]
 
+## [0.2.0] - 2026-12-13
+
+### 新增
+
+- **支持 dsh 0.3.x。** `engines.dsh` 与 `dsh-bash-local` / `dsh-subprocess` 的 peer 范围新增
+  `>=0.3.0-rc.1 <0.4.0-0`；0.2.2 起仍然兼容。`LocalBashExecutor`、`resolve()`、`sandboxMode`
+  与「PATH 解析 `bash`」在 0.3 未变，执行器代码无需改动。
+
+### 修复
+
+- **预设覆盖对齐 dsh 0.3.0-rc.1。** `cordis.patch.yml` 里 `standard` / `ptc` / `cordis` 三段
+  整块覆盖原先停留在 0.2.2 的插件清单，在 0.3 上会顶掉新增的 `tool-cordis` / `tool-document`、
+  引用已改名的 `tool-executor-ptc`（现为 `tool-registry-ptc`）并漏掉 `excludedSkills` 等。
+  现按 `dsh-web-app 0.3.0-rc.1` 的 `presets/*.patch.yml` 逐字重写，仅把内嵌 `tool-pwsh`
+  强制为 `disabled: true`；`minimal`（用的是独立的 persistent-shell 工具）与新增的 `chat`
+  预设不含 `tool-pwsh`，保持不动。
+
 ## [0.1.0] - 2026-11-27
 
 首次发布。

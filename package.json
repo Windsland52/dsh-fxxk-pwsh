@@ -1,6 +1,6 @@
 {
   "name": "dsh-fxxk-pwsh",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Bash semantics on Windows instead of PowerShell, for every agent preset: mounts the Host's local shell executor with a vendored rubash engine and winuxcmd command set.",
   "repository": {
     "type": "git",
@@ -50,11 +50,11 @@
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-bash-local": ">=0.2.2-rc.1 <0.3.0-0",
-    "@deepseek-ai/dsh-subprocess": ">=0.2.2-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-bash-local": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-subprocess": ">=0.2.2-rc.1 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "scripts": {
     "test": "node tests/ensure-shim.mjs && node tests/engine.mjs && node tests/cd.mjs",

@@ -4,7 +4,7 @@
 # `@deepseek-ai/dsh-bash-local` with a vendored rubash engine and the winuxcmd
 # command set on PATH; the Windows ACL sandbox is deliberately not used), give
 # up the `ctx.shell` seat by disabling pwsh-sandbox, turn the base `tool-bash`
-# row on and `tool-pwsh` off, then override the three shipped presets' nested
+# row on and `tool-pwsh` off, then override the shipped presets' nested
 # `tool-pwsh` declarations. Nothing here applies off-win32.
 #
 # The base layer's own `bash-sandbox` row stays disabled on Windows: it loads
@@ -13,6 +13,13 @@
 #
 # A non-insert patch naming an existing row id replaces that row's whole
 # `config`; that is why the preset blocks below carry the complete plugin list.
+#
+# The three preset blocks are copied verbatim from dsh-web-app 0.3.0-rc.1
+# `presets/{standard,ptc,cordis}.patch.yml`, changing only the nested
+# `tool-pwsh` `disabled` to `true`. Re-sync them whenever the upstream presets
+# move. `minimal` uses the separate persistent-shell tools (not `tool-pwsh`)
+# and is left untouched, as before; the newer `chat` preset ships no shell tool.
+
 - insert:
     - id: fxxk-pwsh
       name: dsh-fxxk-pwsh
@@ -26,20 +33,6 @@
 
 - id: tool-pwsh
   disabled: true
-
-# ── Preset overrides: turn the nested tool-pwsh row off ──────────────────
-#
-# tool-bash / tool-pwsh are NOT top-level rows: each shipped preset declares
-# them inside its own `config.plugins` (see dsh-web-app/presets/*.patch.yml).
-# A top-level `- id: tool-pwsh` patch only reaches the base row (dsh-base
-# cordis.patch.yml), not these nested ones, so on win32 the preset kept the
-# pwsh tool enabled and the model got a `pwsh` tool that executes through the
-# mounted shell (rubash) — i.e. a bash runner with a PowerShell label.
-#
-# A non-insert patch replaces the target row's whole `config`, so each block
-# below restates the shipped declaration verbatim except tool-pwsh.disabled.
-# tool-bash stays at its shipped `process.platform === 'win32'` (disabled on
-# win32); the base tool-bash row, turned on above, is the win32 bash source.
 
 - id: preset-standard
   name: '@deepseek-ai/dsh-agent-preset'
@@ -65,9 +58,6 @@
         disabled: true
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set false to drop the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -164,10 +154,12 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
+      - id: tool-cordis
+        name: '@deepseek-ai/dsh-tool-cordis'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
-      - id: tool-office
-        name: '@deepseek-ai/dsh-tool-office'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
         disabled: !!js "!ctx.get('profileContext')"
@@ -179,7 +171,7 @@
   name: '@deepseek-ai/dsh-agent-preset'
   config:
     id: ptc
-    order: 2
+    order: 3
     plugins:
       - id: persona
         name: '@deepseek-ai/dsh-persona'
@@ -199,9 +191,6 @@
         disabled: true
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set true to add the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -212,6 +201,9 @@
         name: '@deepseek-ai/dsh-tool-schedule'
       - id: skill-filesystem
         name: '@deepseek-ai/dsh-skill-filesystem'
+        config:
+          customSkillDirs:
+            - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
       - id: command-goal
@@ -297,15 +289,15 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
-      - id: tool-executor-ptc
-        name: '@deepseek-ai/dsh-tool-executor-ptc'
+      - id: tool-registry-ptc
+        name: '@deepseek-ai/dsh-tool-registry-ptc'
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
-      - id: tool-office
-        name: '@deepseek-ai/dsh-tool-office'
+      - id: tool-document
+        name: '@deepseek-ai/dsh-tool-document'
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
-        disabled: true
+        disabled: !!js "!ctx.get('profileContext')"
       - id: tool-plugin-market
         name: '@deepseek-ai/dsh-plugin-market/tools'
         disabled: true
@@ -314,7 +306,7 @@
   name: '@deepseek-ai/dsh-agent-preset'
   config:
     id: cordis
-    order: 4
+    order: 5
     plugins:
       # The dsh-doc skill owns plugin implementation and authorization guidance.
       - id: persona
@@ -337,9 +329,6 @@
         disabled: true
       - id: tool-fs
         name: '@deepseek-ai/dsh-tool-fs'
-        config:
-          # Set true to add the apply_patch tool beside edit.
-          applyPatch: false
       - id: tool-fs-search
         name: '@deepseek-ai/dsh-tool-fs-search'
         config:
@@ -438,6 +427,8 @@
             - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
       - id: tool-skill
         name: '@deepseek-ai/dsh-tool-skill'
+        config:
+          excludedSkills: [official-plugins, personalized-pages]
       - id: present
         name: '@deepseek-ai/dsh-tool-present'
       - id: tool-plugin-manager

@@ -9,6 +9,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- **dsh 0.3.x support.** `engines.dsh` and the `dsh-bash-local` / `dsh-subprocess` peers now also
+  cover `>=0.3.0-rc.1 <0.4.0-0`; 0.2.2 and up remain supported. `LocalBashExecutor`, `resolve()`,
+  `sandboxMode`, and the PATH-resolved `bash` spawn are unchanged in 0.3, so the executor code
+  needs no edit.
+
+### Fixed
+
+- **Preset overrides re-synced to dsh 0.3.0-rc.1.** The `standard` / `ptc` / `cordis` whole-config
+  overrides in `cordis.patch.yml` still carried the 0.2.2 plugin lists, which on 0.3 would drop the
+  new `tool-cordis` / `tool-document`, reference the renamed `tool-executor-ptc` (now
+  `tool-registry-ptc`), and miss `excludedSkills`. They are now copied verbatim from `dsh-web-app
+  0.3.0-rc.1` `presets/*.patch.yml`, forcing only the nested `tool-pwsh` to `disabled: true`.
+  `minimal` (which uses the separate persistent-shell tools) and the new `chat` preset ship no
+  `tool-pwsh` and are left unchanged.
+
 ## [0.1.0] - 2026-11-27
 
 First release.

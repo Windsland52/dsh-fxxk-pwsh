@@ -91,4 +91,4 @@ awk --version
 
 ## 重置 shim 缓存
 
-缓存目录是 `%DSH_HOME%\cache\fxxk-pwsh`（`DSH_HOME` 未设时在 `~/.dsh\cache\fxxk-pwsh`，最后才退回系统临时目录）。整个删掉即可：下次激活会按当前产物重建 176 个名字，并写入 `<key>/.ready`。目录里的 `<key>` 由包版本加四个产物的路径与字节数决定，见[架构](architecture.md)。
+缓存目录是 `%DSH_HOME%\cache\fxxk-pwsh`（`DSH_HOME` 未设时在 `~/.dsh\cache\fxxk-pwsh`，最后才退回系统临时目录）。整个删掉即可：下次激活会按当前产物重建 176 个名字，并写入 `<key>/.ready`。目录里的 `<key>` 由包版本加布局版本、四个产物的路径与文件内容决定，见[架构](architecture.md)。

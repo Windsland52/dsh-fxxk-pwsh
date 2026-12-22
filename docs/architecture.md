@@ -24,7 +24,7 @@
 
 ## 激活流程
 
-`apply(ctx)` 调 `prepareInstallation({ root })`：非 win32 抛 `SetupError`；按 `lib/artifacts.js` 的 `EXECUTABLES` 校验 `bin/` 下五个可执行文件与包内 `engine/rubash.exe` 的大小下限（缺件、零字节、截断一次列出）；引擎先看 `DSH_SHELL_ENGINE`（要求指向一个存在的非空文件），未设再取包内 `engine/rubash.exe`；两者缺失或截断都抛错。shim 放在 `%DSH_HOME%\cache\fxxk-pwsh\shim\<key>`，`key = sha1(包版本 + layout salt + 四个产物的路径与字节数) 前 12 位`；`<key>/.ready` 存在就跳过建链接，否则建完 176 个名字后写入 `.ready`（内容是名字数）。然后 `ctx.plugin(RubashExecutor)` 注册 `ctx.shell`（`inject = ['subprocess']`）。之后每条命令走 `resolve()`：按上面的顺序拼 `PATH`，调用方与环境都没设 `LC_ALL` 时补 `C.UTF-8`。
+`apply(ctx)` 调 `prepareInstallation({ root })`：非 win32 抛 `SetupError`；按 `lib/artifacts.js` 的 `EXECUTABLES` 校验 `bin/` 下五个可执行文件与包内 `engine/rubash.exe` 的大小下限（缺件、零字节、截断一次列出）；引擎先看 `DSH_SHELL_ENGINE`（要求指向一个存在的非空文件），未设再取包内 `engine/rubash.exe`；两者缺失或截断都抛错。shim 放在 `%DSH_HOME%\cache\fxxk-pwsh\shim\<key>`，`key = sha1(包版本 + layout salt + 四个产物的路径与文件内容) 前 12 位`；`<key>/.ready` 存在就跳过建链接，否则建完 176 个名字后写入 `.ready`（内容是名字数）。然后 `ctx.plugin(RubashExecutor)` 注册 `ctx.shell`（`inject = ['subprocess']`）。之后每条命令走 `resolve()`：按上面的顺序拼 `PATH`，调用方与环境都没设 `LC_ALL` 时补 `C.UTF-8`。
 
 `DSH_HOME` 未设或为空时缓存根退回 `~/.dsh/cache/fxxk-pwsh`，最后才是系统临时目录下的 `fxxk-pwsh`。
 
@@ -58,6 +58,6 @@ base 层自己的 `bash-sandbox` 行保持 `disabled`。它加载的是官方执
 - **`minimal` 预设。** 它声明的是 `persistent-bash` / `persistent-pwsh`，与本补丁的 id 不同，因此 Windows 上仍是持久 PowerShell，没有 bash 工具。
 - **预设编辑器。** `dsh-web-app` 的 preset 补丁注释写明「Edits saved from the Web editor override this row's `config.plugins` by id from the profile patch」，而 profile 层在 bundle 层之后应用。在编辑器里保存一次，可能把 `tool-bash` 在 Windows 上写回 `disabled`；处理见[排查](troubleshooting.md)。
 - **缺件即失败。** `apply()` 抛 `SetupError`，消息里带缺失文件与修法。没有引擎的插件不降级：降级会按继承 `PATH` 去找系统 `bash`，结果要么报 `ENOENT`，要么静默跑成系统 Git Bash（失去 rubash 5.3 与 winuxcmd 语义）。
-- **缓存目录与 key。** 产物换了路径或字节数就换 `<key>`，旧目录不会被复用，可以整个删掉。`DSH_HOME` 不同的两个宿主不共享 shim。
+- **缓存目录与 key。** 产物换了路径或内容就换 `<key>`，旧目录不会被复用，可以整个删掉。`DSH_HOME` 不同的两个宿主不共享 shim。
 
 产物的来源、校验与许可证义务见[二进制与许可](binaries.md)。

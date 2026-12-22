@@ -150,6 +150,9 @@ try {
       rg: join(root, 'bin', 'rg.exe'),
     }
     const before = shimKey('1.0.0', binaries)
+    assert(shimKey('1.0.0', binaries) === before, 'unchanged artifacts lost their cache key')
+    write(binaries.winuxcmd, Buffer.alloc(1_100_000, 8))
+    assert(shimKey('1.0.0', binaries) !== before, 'the key ignored a same-size replacement')
     write(binaries.winuxcmd, Buffer.alloc(1_200_000, 2))
     assert(shimKey('1.0.0', binaries) !== before, 'the key ignored a size change')
   })

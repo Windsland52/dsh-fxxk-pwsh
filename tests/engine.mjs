@@ -12,7 +12,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cacheRoot, composePath, prepareInstallation, shimKey, supported } from '../lib/engine.js'
+import { cacheRoot, composePath, composeShellEnv, prepareInstallation, shimKey, supported } from '../lib/engine.js'
 
 let pass = 0
 const failures = []
@@ -89,6 +89,18 @@ try {
       'PATH order or separator is wrong',
     )
     assert(!composePath(installation, '').endsWith(';'), 'an empty base PATH left a trailing separator')
+  })
+
+  check('explicit PATH overrides the host regardless of Windows casing', () => {
+    const installation = { shimDir: 'shim', gawkDir: 'gawk', binDir: 'bin' }
+    for (const key of ['PATH', 'Path', 'path']) {
+      const input = Object.freeze({ [key]: 'tools;venv', LC_ALL: 'C' })
+      const env = composeShellEnv(installation, input)
+      assert(env.PATH === 'shim;gawk;bin;tools;venv', `lost ${key}`)
+      assert(Object.keys(env).length === 2 && env.LC_ALL === 'C', 'duplicate PATH or changed locale')
+    }
+    assert(composeShellEnv(installation, { PATH: '' }).PATH === 'shim;gawk;bin', 'empty PATH inherited the host')
+    assert(composeShellEnv(installation).PATH === composePath(installation), 'missing PATH lost the host')
   })
 
   check('4. an installation prepares a shim outside the package directory', () => {

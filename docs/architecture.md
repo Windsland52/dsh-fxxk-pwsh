@@ -20,7 +20,7 @@
 
 链接在激活时创建，不随包发布：npm 打包会把硬链接展开成独立文件，172 个名字共享的 4.4 MB inode 会变成上百 MB。链接失败（例如跨卷 `EXDEV`）时退回拷贝，因为能跑的 shell 比省下的字节重要。`.targets/` 里每个源二进制只复制一份（约 24 MB），名字仍共享那一份。
 
-`PATH` 顺序是 `shim` → `bin/gawk` → `bin` → 继承的 `PATH`。gawk 排在 `bin` 之前，`awk`/`gawk` 才命中 `bin/gawk` 里的真 gawk，而不是 winuxcmd 的转发壳；继承的 `PATH` 留在最后，机器上的 `git`、`pwsh` 仍然可调。
+`PATH` 顺序是 `shim` → `bin/gawk` → `bin` → 调用方指定的 `PATH`（未指定才继承宿主的 `PATH`）。Windows 下变量名不区分大小写，显式空值表示只保留前三项。gawk 排在 `bin` 之前，`awk`/`gawk` 才命中 `bin/gawk` 里的真 gawk，而不是 winuxcmd 的转发壳；继承的 `PATH` 留在最后，机器上的 `git`、`pwsh` 仍然可调。
 
 ## 激活流程
 

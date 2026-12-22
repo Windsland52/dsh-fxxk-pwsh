@@ -9,6 +9,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Breaking changes
+
+- **Requires DSH 0.3.0-rc.1 or later in the 0.3 series.** Upgrade DSH first if you use 0.2.x, which lacks plugins required by the bundled presets. The `standard`, `ptc`, and `cordis` presets were verified with the Desktop 0.3.0-rc.4 runtime.
+
+### Fixed
+
+- Replacing a binary with one of the same size now invalidates the shim cache. Reactivation repairs missing or damaged commands and private copies.
+- Preserve the caller's `PATH` regardless of Windows variable casing, including an explicit empty value. Inherit the host's `PATH` only when omitted.
+- Check all five gawk DLLs during fetch, activation, and packaging, and verify their SHA-256 digests before packing.
+- Stage and validate all artifacts before replacing installed files during `npm run fetch`. If replacement fails, attempt to roll back the changes.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "dsh-fxxk-pwsh",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Bash semantics on Windows instead of PowerShell, for every agent preset: mounts the Host's local shell executor with a vendored rubash engine and winuxcmd command set.",
   "repository": {
     "type": "git",

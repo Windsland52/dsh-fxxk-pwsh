@@ -57,7 +57,7 @@
     "@deepseek-ai/dsh-subprocess": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "scripts": {
-    "test": "node tests/ensure-shim.mjs && node tests/engine.mjs && node tests/cd.mjs",
+    "test": "node tests/ensure-shim.mjs && node tests/engine.mjs && node tests/fetch.mjs && node tests/cd.mjs",
     "fetch": "node scripts/fetch-binaries.mjs",
     "prepack": "node scripts/prepack.mjs",
     "prepublishOnly": "npm test && npm run prepack"

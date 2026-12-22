@@ -34,7 +34,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { EXECUTABLES, LICENCES } from '../lib/artifacts.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -124,11 +124,8 @@ function sha256(path) {
  */
 function present(relative) {
   const artifact = EXECUTABLES.find(candidate => candidate.path === relative)
-  try {
-    return statSync(join(root, relative)).size >= (artifact?.minBytes ?? 1)
-  } catch {
-    return false
-  }
+  const file = statSync(join(root, relative), { throwIfNoEntry: false })
+  return file?.isFile() && file.size >= (artifact?.minBytes ?? 1)
 }
 
 /**
@@ -172,7 +169,7 @@ function buildRubash(work) {
  * niubash release.
  * @param niuRoot - the extraction root.
  */
-function installCommandLayer(niuRoot) {
+function installCommandLayer(niuRoot, stage) {
   const top = readdirSync(niuRoot).find(name => name.startsWith('niubash-'))
   if (top === undefined) throw new Error(`no niubash-* directory under ${niuRoot}`)
   const base = join(niuRoot, top)
@@ -180,19 +177,16 @@ function installCommandLayer(niuRoot) {
   for (const required of [join(usrBin, 'winuxcmd.exe'), join(usrBin, 'rg.exe'), join(base, 'winuxcmd', 'opt', 'gawk')]) {
     if (!existsSync(required)) throw new Error(`expected ${required} in the archive`)
   }
-  renameSyncOrCopy(join(usrBin, 'winuxcmd.exe'), join(root, 'bin', 'winuxcmd.exe'))
-  renameSyncOrCopy(join(usrBin, 'rg.exe'), join(root, 'bin', 'rg.exe'))
-  cpSync(join(base, 'winuxcmd', 'opt', 'gawk'), join(root, 'bin', 'gawk'), { recursive: true })
-  // The archive's own licence tree: one directory per component, each holding
-  // the canonical text plus the Corresponding Source pointer.
-  cpSync(join(base, 'licenses'), join(root, 'bin', 'LICENSES'), { recursive: true })
+  renameSyncOrCopy(join(usrBin, 'winuxcmd.exe'), join(stage, 'bin', 'winuxcmd.exe'))
+  renameSyncOrCopy(join(usrBin, 'rg.exe'), join(stage, 'bin', 'rg.exe'))
+  cpSync(join(base, 'winuxcmd', 'opt', 'gawk'), join(stage, 'bin', 'gawk'), { recursive: true })
+  cpSync(join(base, 'licenses'), join(stage, 'bin', 'LICENSES'), { recursive: true })
 }
 
-/** Write `PROVENANCE.json` at the package root from what is on disk. */
-function writeProvenance() {
+function writeProvenance(stage) {
   const artifacts = {}
   for (const artifact of EXECUTABLES) {
-    const path = join(root, artifact.path)
+    const path = join(stage, artifact.path)
     artifacts[artifact.path] = { sha256: sha256(path), bytes: statSync(path).size }
   }
   const provenance = {
@@ -210,66 +204,86 @@ function writeProvenance() {
       jq: { url: JQ.url, sha256: JQ.sha256, licence: JQ_LICENCE },
     },
   }
-  writeFileSync(join(root, 'PROVENANCE.json'), `${JSON.stringify(provenance, null, 2)}\n`)
+  writeFileSync(join(stage, 'PROVENANCE.json'), `${JSON.stringify(provenance, null, 2)}\n`)
   return provenance
 }
 
-// What is missing decides how much of the pipeline runs: a machine that only
-// lost the licence tree must not spend five minutes rebuilding the engine.
-const missingBinaries = EXECUTABLES.filter(artifact => !present(artifact.path)).map(artifact => artifact.path)
-const missingLicences = LICENCES.filter(path => !existsSync(join(root, path)))
-if (!force && missingBinaries.length === 0 && missingLicences.length === 0) {
-  console.log('engine/, bin/, and their licences are already populated; pass --force to rebuild.')
-  process.exit(0)
+export function installArtifacts(destination, stage, rebuildEngine) {
+  const entries = ['bin/winuxcmd.exe', 'bin/rg.exe', 'bin/jq.exe', 'bin/gawk', 'bin/LICENSES', 'engine/LICENSE.rubash']
+  if (rebuildEngine) entries.push('engine/rubash.exe')
+  entries.push('PROVENANCE.json')
+  const obsolete = ['bin/niu-LICENSE', 'bin/niu-README.md', 'bin/PROVENANCE.json']
+  const backup = mkdtempSync(join(destination, '.fetch-backup-'))
+  const undo = []
+  function move(from, to) {
+    mkdirSync(dirname(to), { recursive: true })
+    renameSync(from, to)
+    undo.push(() => renameSync(to, from))
+  }
+  try {
+    for (const relative of [...obsolete, ...entries]) {
+      const current = join(destination, relative)
+      if (existsSync(current)) move(current, join(backup, relative))
+      if (!obsolete.includes(relative)) move(join(stage, relative), current)
+    }
+  } catch (error) {
+    const failures = []
+    for (const restore of undo.reverse()) {
+      try {
+        restore()
+      } catch (failure) {
+        failures.push(failure)
+      }
+    }
+    if (failures.length) throw new AggregateError([error, ...failures], `Rollback incomplete; backups retained at ${backup}`)
+    rmSync(backup, { recursive: true, force: true })
+    throw error
+  }
+  rmSync(backup, { recursive: true, force: true })
 }
 
-// Inside the package rather than the system temp dir: the session workspace is
-// the one place a confined run is guaranteed to be able to write.
-const work = mkdtempSync(join(root, '.fetch-'))
-try {
-  mkdirSync(join(root, 'engine'), { recursive: true })
-  mkdirSync(join(root, 'bin'), { recursive: true })
-
-  // Remove only what this script owns, so a --force rebuild cannot leave a
-  // mixture of two archive versions behind.
-  for (const stale of ['bin/winuxcmd.exe', 'bin/rg.exe', 'bin/jq.exe', 'bin/gawk', 'bin/LICENSES', 'bin/niu-LICENSE', 'bin/niu-README.md', 'bin/PROVENANCE.json']) {
-    rmSync(join(root, stale), { recursive: true, force: true })
+async function main() {
+  if (!force && EXECUTABLES.every(({ path }) => present(path)) && LICENCES.every(present)) {
+    console.log('engine/, bin/, and their licences are already populated; pass --force to rebuild.')
+    return
   }
 
-  // 1. Engine, built from source.
-  if (force || !present('engine/rubash.exe')) {
-    const { built, licence } = buildRubash(work)
-    cpSync(built, join(root, 'engine', 'rubash.exe'))
-    cpSync(licence, join(root, 'engine', 'LICENSE.rubash'))
-  } else {
-    writeFileSync(join(root, 'engine', 'LICENSE.rubash'), await download(RUBASH_LICENCE))
-  }
+  const work = mkdtempSync(join(root, '.fetch-'))
+  const stage = join(work, 'stage')
+  try {
+    mkdirSync(join(stage, 'engine'), { recursive: true })
+    mkdirSync(join(stage, 'bin'))
+    const rebuildEngine = force || !present('engine/rubash.exe')
+    if (rebuildEngine) {
+      const { built, licence } = buildRubash(work)
+      cpSync(built, join(stage, 'engine', 'rubash.exe'))
+      cpSync(licence, join(stage, 'engine', 'LICENSE.rubash'))
+    } else {
+      cpSync(join(root, 'engine', 'rubash.exe'), join(stage, 'engine', 'rubash.exe'))
+      writeFileSync(join(stage, 'engine', 'LICENSE.rubash'), await download(RUBASH_LICENCE))
+    }
 
-  // 2. Command layer, plus the licence tree that ships with it.
-  const archive = join(work, 'niubash.tar.gz')
-  writeFileSync(archive, await download(NIUBASH.url, NIUBASH.sha256))
-  const niuRoot = join(work, 'niu')
-  untar(archive, niuRoot)
-  installCommandLayer(niuRoot)
+    const archive = join(work, 'niubash.tar.gz')
+    writeFileSync(archive, await download(NIUBASH.url, NIUBASH.sha256))
+    const niuRoot = join(work, 'niu')
+    untar(archive, niuRoot)
+    installCommandLayer(niuRoot, stage)
+    writeFileSync(join(stage, 'bin', 'jq.exe'), await download(JQ.url, JQ.sha256))
+    mkdirSync(join(stage, 'bin', 'LICENSES', 'jq'), { recursive: true })
+    writeFileSync(join(stage, 'bin', 'LICENSES', 'jq', 'COPYING'), await download(JQ_LICENCE))
 
-  // 3. jq: a real binary and its licence, which winuxcmd does not publish.
-  writeFileSync(join(root, 'bin', 'jq.exe'), await download(JQ.url, JQ.sha256))
-  mkdirSync(join(root, 'bin', 'LICENSES', 'jq'), { recursive: true })
-  writeFileSync(join(root, 'bin', 'LICENSES', 'jq', 'COPYING'), await download(JQ_LICENCE))
-
-  // 4. Provenance, so a published package states what it carries and a
-  //    maintainer can tell whether a rebuild produced the same binaries.
-  const provenance = writeProvenance()
-  const stillMissing = [...missingBinaries.filter(path => !present(path)), ...missingLicences.filter(path => !existsSync(join(root, path)))]
-  if (stillMissing.length > 0) {
-    throw new Error(`these artifacts are still missing after the run: ${stillMissing.join(', ')}`)
+    const provenance = writeProvenance(stage)
+    execFileSync(process.execPath, [join(root, 'scripts', 'prepack.mjs'), stage], { stdio: 'inherit' })
+    installArtifacts(root, stage, rebuildEngine)
+    console.log('\ndone:')
+    for (const [path, facts] of Object.entries(provenance.artifacts)) {
+      console.log(`  ${path.padEnd(22)} ${facts.sha256.slice(0, 16)}…  ${(facts.bytes / 1048576).toFixed(1)} MB`)
+    }
+    console.log(`  ${'bin/gawk'.padEnd(22)} ${readdirSync(join(root, 'bin', 'gawk')).length} files`)
+    console.log(`  ${'bin/LICENSES'.padEnd(22)} ${ARCHIVE_LICENCES.length} texts`)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
   }
-  console.log('\ndone:')
-  for (const [path, facts] of Object.entries(provenance.artifacts)) {
-    console.log(`  ${path.padEnd(22)} ${facts.sha256.slice(0, 16)}…  ${(facts.bytes / 1048576).toFixed(1)} MB`)
-  }
-  console.log(`  ${'bin/gawk'.padEnd(22)} ${readdirSync(join(root, 'bin', 'gawk')).length} files`)
-  console.log(`  ${'bin/LICENSES'.padEnd(22)} ${ARCHIVE_LICENCES.length} texts`)
-} finally {
-  rmSync(work, { recursive: true, force: true })
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main()

@@ -20,21 +20,19 @@
 
 在包目录里跑 `npm run fetch`，可加 `--force`（`npm run fetch -- --force`）。
 
-**什么时候真的下载或构建。** 先按 `lib/artifacts.js` 检查：可执行文件按 `minBytes` 下限，许可证文本按存在性。两类都齐、且没给 `--force`，脚本打印「already populated」后退出。
+**什么时候真的下载或构建。** 先按 `lib/artifacts.js` 检查：可执行文件和 DLL 按 `minBytes` 下限，许可证文本必须非空。两类都齐、且没给 `--force`，脚本打印「already populated」后退出。
 
 **做的事。**
 
 1. 引擎：`engine/rubash.exe` 已在位就只补 `LICENSE.rubash`；否则 `git init` / `fetch --depth 1` 固定 commit、`git apply` 补丁、`cargo build --release`（约五分钟，`CARGO_HOME` 指向包内的 `.cargo/`）。
 2. 下载 niubash 归档，校验 sha256 `7af1f6d1…`；解包后取 `winuxcmd.exe`、`rg.exe`、`opt/gawk/`、`licenses/`。
 3. 下载 `jq.exe`，校验 sha256 `7451fbbf…`；再下载 `jq/COPYING`。
-4. 重新生成包根的 `PROVENANCE.json`。
-5. 复查一遍这次缺的东西，仍然缺就抛错。
+4. 在包根下的 `.fetch-*` 临时目录中生成 `PROVENANCE.json`，对全部暂存产物运行 `prepack` 校验。
+5. 校验通过才替换脚本管理的文件。下载、编译或校验失败不动已有安装。替换失败时按相反顺序回滚；若回滚也失败，错误消息会给出保留的 `.fetch-backup-*` 目录。
 
 两个下载物的 sha256 pin 写在 `scripts/fetch-binaries.mjs` 里；镜像或代理返回别的字节，脚本直接失败，不会把货装进包里。jq 的 pin 就是那个二进制本身的 sha256，写盘不做任何加工。engine 钉的是 commit，补丁的 sha256 记进 `PROVENANCE.json` 的 `sources.engine.patchSha256`。
 
-**`--force`。** 全部重建。重建前删掉脚本自己写的产物（`bin/` 下的命令层、`bin/gawk`、`bin/LICENSES`、以及 `bin/` 里可能残留的清单与许可证文件），避免新旧两版混在一起。
-
-**临时目录。** 下载与解包用的 `.fetch-*` 目录在包根内（已 gitignore），`finally` 里删除；被硬杀会留下 rubash 源码树，需要手动清理。
+**`--force`。** 全部重建，同样先暂存和校验。强制终止进程可能留下临时目录，清理前请先确认是否需要恢复备份。
 
 ## 构建前置
 

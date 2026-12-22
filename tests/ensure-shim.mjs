@@ -86,8 +86,18 @@ try {
       message = error.message
     }
     assert(message !== undefined, 'a missing command artifact did not throw')
-    assert(message.includes('winuxcmd'), `the error does not name the failed entry: ${message}`)
+    assert(message.includes('absent.bin'), `the error does not name the missing source: ${message}`)
     assert(!shimReady(join(root, 'shim-broken')), 'a failed build left the ready marker behind')
+  })
+
+  check('a bad marker and a missing command both invalidate the shim', () => {
+    writeFileSync(join(shimDir, READY_MARKER), '0\n')
+    assert(!shimReady(shimDir), 'wrong name count reported ready')
+    buildShim(shimDir, binaries)
+    rmSync(join(shimDir, 'grep.exe'))
+    assert(!shimReady(shimDir), 'missing command reported ready')
+    buildShim(shimDir, binaries)
+    assert(shimReady(shimDir, binaries), 'repair did not restore the shim')
   })
 
   check('7. the command list has no duplicates', () => {

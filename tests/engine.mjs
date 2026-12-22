@@ -9,7 +9,7 @@
  *
  * Run: node tests/engine.mjs
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { cacheRoot, composePath, prepareInstallation, shimKey, supported } from '../lib/engine.js'
@@ -97,6 +97,20 @@ try {
     const installation = prepareInstallation({ root, env: { DSH_HOME: home }, platform: 'win32' })
     assert(installation.shimDir.startsWith(join(cacheRoot({ DSH_HOME: home }), 'shim')), `shim outside the cache: ${installation.shimDir}`)
     assert(composePath(installation).startsWith(installation.shimDir), 'the shim is not first on PATH')
+  })
+
+  check('reactivation repairs missing names, broken targets and stale copies', () => {
+    const options = { root: fakePackage(), env: { DSH_HOME: scratchDir('home') } }
+    const { shimDir, rg, engine, jq, winuxcmd } = prepareInstallation(options)
+    rmSync(join(shimDir, 'rg.exe'))
+    rmSync(join(shimDir, '.targets', 'rubash.exe'))
+    write(join(shimDir, 'jq.exe'), Buffer.alloc(600_000, 9))
+    rmSync(join(shimDir, 'ls.exe'))
+    write(join(shimDir, 'ls.exe'), 'partial copy')
+    assert(prepareInstallation(options).shimDir === shimDir, 'repair changed the cache key')
+    for (const [name, source] of [['rg.exe', rg], ['.targets/rubash.exe', engine], ['jq.exe', jq], ['ls.exe', winuxcmd]]) {
+      assert(readFileSync(join(shimDir, name)).equals(readFileSync(source)), `${name} was not repaired`)
+    }
   })
 
   check('5. a missing command artifact fails with the file and the fix', () => {

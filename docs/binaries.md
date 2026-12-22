@@ -11,7 +11,7 @@
 | `bin/winuxcmd.exe` | niubash `v1.5.2` win-x64 归档里的 `winuxcmd/usr/bin/winuxcmd.exe`（`winuxcmd --version` 报 1.2.3；归档的 `PROVENANCE.md` 记 v1.2.3） | 7,892,480 B | `PROVENANCE.json` |
 | `bin/rg.exe` | 同一归档的 `winuxcmd/usr/bin/rg.exe`（ripgrep 15.2.0） | 4,218,880 B | `PROVENANCE.json` |
 | `bin/jq.exe` | jqlang/jq `jq-1.7.1/jq-windows-amd64.exe`，直接下载 | 985,088 B | `PROVENANCE.json` |
-| `bin/gawk/` | 同一归档的 `winuxcmd/opt/gawk/`（gawk 5.4.1）：`awk.exe`、`gawk.exe` 各 1,327,118 B（字节相同），加 5 个 DLL | 整目录 7 个文件、7,626,864 B | `PROVENANCE.json` 记两个 exe |
+| `bin/gawk/` | 同一归档的 `winuxcmd/opt/gawk/`（gawk 5.4.1）：`awk.exe`、`gawk.exe` 各 1,327,118 B（字节相同），加 5 个 DLL | 整目录 7 个文件、7,626,864 B | `PROVENANCE.json` 记录全部 7 个文件 |
 | `bin/LICENSES/` | 同一归档的 `licenses/` 原样复制，另加 `jq/COPYING` | 21 个文件 | 其中 8 份在 `lib/artifacts.js` 的 `LICENCES` 里，prepack 校验 |
 
 `uname`、`sed`、`grep` 等 172 个 winuxcmd 名字都由 `bin/winuxcmd.exe` 按 `argv[0]` 分发；`awk`/`gawk` 由 `bin/gawk` 提供，`PATH` 里排在 `bin/` 之前，所以命中真 gawk 而不是 winuxcmd 的转发壳。
@@ -45,27 +45,24 @@
 包根一份，随包发布。字段：
 
 - `package`：包名。
-- `artifacts`：每个可执行文件的 `sha256` 与 `bytes`。
+- `artifacts`：每个可执行文件及 DLL 的 `sha256` 与 `bytes`。
 - `sources.engine`：`repo`、`commit`、`patch`、`patchSha256`、`licence` 的 URL。
 - `sources.commands`：niubash 归档的 `url` 与 `sha256`。
 - `sources.jq`：jq 二进制的 `url`、`sha256` 与 `COPYING` 的 `licence` URL。
 
-`scripts/prepack.mjs` 用它对账：六个可执行文件的 sha256 必须与记录一致，否则拒绝打包。手工换了二进制、重新构建过引擎，都要重跑 `npm run fetch -- --force` 再打包。
+`scripts/prepack.mjs` 用它对账：六个可执行文件和五个 DLL的 sha256 必须与记录一致，否则拒绝打包。手工换了二进制、重新构建过引擎，都要重跑 `npm run fetch -- --force` 再打包。
 
 ## 打包前检查
 
 `npm pack` 会自动跑 `prepack`，`npm publish` 先跑 `prepublishOnly`（`npm test && npm run prepack`）。检查项：
 
-- 六个可执行文件存在、达到 `minBytes`、前两字节是 `MZ`（PE 头）。
+- 六个可执行文件和五个 DLL存在、达到 `minBytes`、前两字节是 `MZ`（PE 头）。
 - 八份必需的许可证文本存在且非空。
-- `PROVENANCE.json` 可读、六个产物的 sha256 与磁盘一致、`sources` 存在。
-
-通过时打印 `prepack: 6 binaries and 8 licence texts verified, 30.4 MB.`——这是 `lib/artifacts.js` 里 `REQUIRED` 那 14 个文件的字节和（31,884,331 B，按 1048576 换算），不是 tarball 体积。
+- `PROVENANCE.json` 可读、11 个二进制文件的 sha256 与磁盘一致、`sources` 存在。
 
 ## 体积
 
-- 上面 14 个必需文件：31,884,331 B（prepack 打印 30.4 MB）。
-- `engine/` 与 `bin/` 在磁盘上的全部内容：36,965,621 B ≈ 35.3 MiB。差额 5,081,290 B 由两部分构成：gawk 的 5 个 DLL（4,972,628 B）与 `bin/LICENSES/` 里另外 14 份文本（108,662 B，包含本包不发布组件的文本）。
+`prepack` 统计 11 个二进制文件与 8 份必需许可证的总大小（约 35.1 MiB），不包括其余许可证和包内代码。
 
 tarball 与安装后体积随包内容和 npm 版本变化，不在此写死：用 `npm pack --dry-run` 查看 `package size` 与 `unpacked size`。
 

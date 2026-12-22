@@ -24,7 +24,7 @@
 
 ## 激活流程
 
-`apply(ctx)` 调 `prepareInstallation({ root })`：非 win32 抛 `SetupError`；按 `lib/artifacts.js` 的 `EXECUTABLES` 校验 `bin/` 下五个可执行文件与包内 `engine/rubash.exe` 的大小下限（缺件、零字节、截断一次列出）；引擎先看 `DSH_SHELL_ENGINE`（要求指向一个存在的非空文件），未设再取包内 `engine/rubash.exe`；两者缺失或截断都抛错。shim 放在 `%DSH_HOME%\cache\fxxk-pwsh\shim\<key>`，`key = sha1(包版本 + layout salt + 四个产物的路径与文件内容) 前 12 位`；每次激活检查 `<key>/.ready`、四个私有副本和 176 个命令入口。修复缺失或损坏的文件后再写入 `.ready`（内容是名字数）。然后 `ctx.plugin(RubashExecutor)` 注册 `ctx.shell`（`inject = ['subprocess']`）。之后每条命令走 `resolve()`：按上面的顺序拼 `PATH`，调用方与环境都没设 `LC_ALL` 时补 `C.UTF-8`。
+`apply(ctx)` 调 `prepareInstallation({ root })`：非 win32 抛 `SetupError`；按 `lib/artifacts.js` 的 `EXECUTABLES` 校验 `bin/` 下五个可执行文件、五个 gawk DLL 与包内 `engine/rubash.exe` 的大小下限（缺件、零字节、截断一次列出）；引擎先看 `DSH_SHELL_ENGINE`（要求指向一个存在的非空文件），未设再取包内 `engine/rubash.exe`；两者缺失或截断都抛错。shim 放在 `%DSH_HOME%\cache\fxxk-pwsh\shim\<key>`，`key = sha1(包版本 + layout salt + 四个产物的路径与文件内容) 前 12 位`；每次激活检查 `<key>/.ready`、四个私有副本和 176 个命令入口。修复缺失或损坏的文件后再写入 `.ready`（内容是名字数）。然后 `ctx.plugin(RubashExecutor)` 注册 `ctx.shell`（`inject = ['subprocess']`）。之后每条命令走 `resolve()`：按上面的顺序拼 `PATH`，调用方与环境都没设 `LC_ALL` 时补 `C.UTF-8`。
 
 `DSH_HOME` 未设或为空时缓存根退回 `~/.dsh/cache/fxxk-pwsh`，最后才是系统临时目录下的 `fxxk-pwsh`。
 

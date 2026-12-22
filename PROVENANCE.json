@@ -24,6 +24,26 @@
     "bin/gawk/gawk.exe": {
       "sha256": "94bc65774abd383a97fa52ca32258bca076ec639aac0185b71e7ea05adbf9eb7",
       "bytes": 1327118
+    },
+    "bin/gawk/libgcc_s_dw2-1.dll": {
+      "sha256": "2b5b86af5dcc4f0f8af6dd08145eb5bf201775d57e7aa071c40d0bcfd9ad3d4b",
+      "bytes": 1036415
+    },
+    "bin/gawk/libgmp-10.dll": {
+      "sha256": "ca14a884fb1ef1cb965532e6305c248ae6d757fc05db9d3fdd49b072ce03727d",
+      "bytes": 478960
+    },
+    "bin/gawk/libmpfr-6.dll": {
+      "sha256": "a629b4da6c7ca62420eca16c5e664ee685cb26d528834dab449ff3589b4456b8",
+      "bytes": 2770620
+    },
+    "bin/gawk/libncurses6.dll": {
+      "sha256": "a3bf859ce431511c3bfe6a7a3741b1cdacef67e9747d7bf8a1278c6f22e84e11",
+      "bytes": 419723
+    },
+    "bin/gawk/libreadline8.dll": {
+      "sha256": "b9757808cb316101710337e3e7869451e2119c77e2711a8ef0ea520ad5ab9863",
+      "bytes": 266910
     }
   },
   "sources": {

@@ -11,6 +11,7 @@
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { EXECUTABLES } from '../lib/artifacts.js'
 import { join } from 'node:path'
 import { cacheRoot, composePath, composeShellEnv, prepareInstallation, shimKey, supported } from '../lib/engine.js'
 
@@ -64,6 +65,9 @@ function fakePackage({ engine = true } = {}) {
   write(join(root, 'bin', 'jq.exe'), Buffer.alloc(600_000, 4))
   write(join(root, 'bin', 'gawk', 'awk.exe'), Buffer.alloc(600_000, 5))
   write(join(root, 'bin', 'gawk', 'gawk.exe'), Buffer.alloc(600_000, 6))
+  for (const { path, minBytes } of EXECUTABLES) {
+    if (path.endsWith('.dll')) write(join(root, path), Buffer.alloc(minBytes))
+  }
   return root
 }
 
@@ -136,6 +140,14 @@ try {
     const root = fakePackage()
     write(join(root, 'bin', 'winuxcmd.exe'), Buffer.alloc(1024, 2))
     throws(() => prepareInstallation({ root, env: { DSH_HOME: scratchDir('home') } }), 'bin/winuxcmd.exe')
+  })
+
+  check('gawk requires all five DLLs before activation', () => {
+    const root = fakePackage()
+    const names = ['libgcc_s_dw2-1', 'libgmp-10', 'libmpfr-6', 'libncurses6', 'libreadline8']
+    for (const name of names) rmSync(join(root, 'bin', 'gawk', `${name}.dll`))
+    const message = throws(() => prepareInstallation({ root, env: { DSH_HOME: scratchDir('home') } }), 'incomplete')
+    for (const name of names) assert(message.includes(`${name}.dll`), `missing diagnostic for ${name}`)
   })
 
   check('7. a bad engine override fails instead of falling back', () => {

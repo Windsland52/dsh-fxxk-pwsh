@@ -6,7 +6,7 @@ Windows 上把模型用的 shell 从 PowerShell 换成 bash。插件继承 **本
 
 ## 安装
 
-需要 Windows、Node.js 22.19.0 或更高版本，以及 DSH `>=0.3.0-rc.1 <0.4.0-0`。DSH 0.2.x 缺少预设所需的插件。
+需要 Windows、Node.js 22.19.0 或更高版本，以及 DSH `>=0.4.0-rc.1 <0.5.0-0`。更低版本的 DSH 缺少或改动了内置预设所需的插件，请先升级 DSH（0.4.x 线仍适用）。
 
 **插件** 页 → **+ 添加插件** → 输入 `dsh-fxxk-pwsh`，或者
 

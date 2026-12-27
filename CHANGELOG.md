@@ -9,6 +9,22 @@
 
 ## [未发布]
 
+## [0.4.0] - 2026-12-27
+
+### 兼容性变更
+
+- **最低要求为 DSH 0.4.0-rc.1。** `engines.dsh` 与 `dsh-bash-local` / `dsh-subprocess` 的
+  peer 范围改为 `>=0.4.0-rc.1 <0.5.0-0`。0.3.x 不再兼容：三套内置预设的覆盖用的是
+  `0.4.0-rc.1` 的完整插件清单。
+
+### 修复
+
+- **预设覆盖对齐 dsh 0.4.0-rc.1。** `cordis.patch.yml` 里 `standard` / `ptc` / `cordis`
+  三段按 `dsh-web-app 0.4.0-rc.1` 的 `presets/*.patch.yml` 重新同步，仅把内嵌
+  `tool-pwsh` 强制为 `disabled: true`。补上新增的 `progress-updates`；去掉已移除的
+  `delegation` 分组及其中已废弃的 `workflow-ptc` / `tool-workflow`，三个子代理工具行改为
+  预设顶层声明。`minimal` 与 `chat` 预设仍不覆盖。
+
 ## [0.3.0] - 2026-12-22
 
 ### 兼容性变更

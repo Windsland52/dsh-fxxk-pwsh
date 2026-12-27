@@ -46,6 +46,8 @@
 
 `@deepseek-ai/dsh-agent-preset` 的覆盖会整段替换 `config`，所以三条 `preset-*` 必须原样带上该预设的完整 `plugins` 列表，只把 `tool-pwsh.disabled` 改成 `true`。预设有改动（DSH 升级）时要同步这三段。
 
+当前三段按 `dsh-web-app 0.4.0-rc.1` 的 `presets/*.patch.yml` 同步：补上了 `progress-updates`，去掉了已移除的 `delegation` 分组及 `workflow-ptc` / `tool-workflow`，三个子代理工具行由预设顶层直接声明。0.3.x 的预设清单不同，因此本包从 0.4.0-rc.1 起不再兼容 0.3.x。
+
 base 层自己的 `bash-sandbox` 行保持 `disabled`。它加载的是官方执行器，spawn 裸名 `bash` 会找到 Git Bash；插入行替换它，而不是改它的配置。
 
 ## 运行令牌

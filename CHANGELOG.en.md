@@ -9,6 +9,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+### Breaking changes
+
+- **Requires DSH 0.4.0-rc.1 or later in the 0.4 series.** `engines.dsh` and the
+  `dsh-bash-local` / `dsh-subprocess` peers now declare `>=0.4.0-rc.1 <0.5.0-0`. DSH 0.3.x is
+  no longer supported: the built-in preset overrides carry the complete `0.4.0-rc.1` plugin lists.
+
+### Fixed
+
+- **Preset overrides re-synced to dsh 0.4.0-rc.1.** The `standard` / `ptc` / `cordis` blocks in
+  `cordis.patch.yml` were rebuilt from `dsh-web-app 0.4.0-rc.1`'s `presets/*.patch.yml`, forcing
+  only the nested `tool-pwsh` to `disabled: true`. They now include the new `progress-updates`
+  row, drop the retired `delegation` group with its removed `workflow-ptc` / `tool-workflow`
+  rows, and declare the three subagent tool rows directly at preset top level. `minimal` and
+  `chat` remain untouched.
+
 ## [0.3.0] - 2026-12-22
 
 ### Breaking changes
